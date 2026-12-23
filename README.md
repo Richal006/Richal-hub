@@ -32,7 +32,7 @@
 ## 快速使用
 
 ### 1. 直接运行
-前往 [Releases](https://github.com/Richal006/LiteRec/releases) 下载 `LiteRec.exe`（或自行编译），双击即可运行。
+前往 [Releases](https://github.com/Richal006/Richal-hub/releases) 下载 `LiteRec.exe`（或自行编译），双击即可运行。
 
 ### 2. 操作指南
 1. 点击悬浮条上的 **「窗选/区域」**（或在任意界面按下 `Ctrl + Shift + R`）：
