@@ -1,0 +1,10 @@
+# Runtime / user generated files
+config.ini
+Recordings/
+*.mp4
+*.log
+icon_preview.png
+selftest*
+
+# Compiled executable (publish via GitHub Releases, or remove this line to track)
+LiteRec.exe
