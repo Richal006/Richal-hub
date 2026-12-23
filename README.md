@@ -1,97 +1,99 @@
-# LiteRec 轻录
+# LiteRec (轻录)
 
 <p align="center">
-  <strong>极简 · 轻巧 · 纯绿色单文件 Windows 窗选区域录屏工具</strong><br/>
-  零外部依赖 · 不写注册表 · 双击即用 · 单文件体积 &lt; 100 KB
+  <strong>Ultra-lightweight, zero-dependency portable Windows screen recorder with smart window &amp; region selection</strong><br/>
+  Single executable (&lt; 100 KB) · No installation · No registry entries · Native H.264 + WASAPI<br/>
+  <sub>极简、轻巧、纯绿色单文件 Windows 窗选区域录屏工具 · 零外部依赖 · 双击即用</sub>
 </p>
 
 ---
 
-## 核心特性
+## Key Features | 核心特性
 
-- **真正单文件绿色便携**
-  - 基于 Windows 原生 API（.NET Framework 4.8 + GDI + Media Foundation + WASAPI）开发，**无需安装 FFmpeg 或任何第三方运行时**。
-  - 编译产物仅为单个 `LiteRec.exe`（约 **97 KB**），配置保存在同目录 `config.ini`，不写入系统注册表，删除即卸载。
-- **窗选与自由区域录屏**
-  - **智能窗口吸附**：进入选区模式后，鼠标悬停在任意可见窗口上自动高亮该窗口（显示窗口标题与像素尺寸），**单击**即可锁定窗口区域。
-  - **自由拖拽框选**：按住左键拖拽任意矩形区域，松开后支持 **8 方向边角微调** 与 **整体拖动定位**。
-  - **多屏与高 DPI 适配**：启用 `PerMonitorV2` DPI 感知，支持多显示器及 125% / 150% / 200% 缩放屏像素级精准捕获。
-- **丝滑流畅、不掉帧架构**
-  - **抓屏与编码解耦**：采用 4 槽零 GC 非托管环形缓冲双线程流水线，画面突变或操作按钮时不拖慢帧率。
-  - **原生硬件/软件 H.264 编码**：通过 Windows Media Foundation 输出标准 MP4（H.264 + AAC），开启低延迟与无节流模式。
-  - **防自拍机制**：悬浮控制条与红色录制边框均启用 `WDA_EXCLUDEFROMCAPTURE`，绝不会被录进最终视频中。
-- **灵活音频采集**
-  - 基于 Windows 原生 WASAPI，支持 **无声 / 系统声音内录 / 麦克风 / 系统+麦克风混音**，静音自动补零保证音画严格同步。
-- **便捷交互与保存体验**
-  - **录完弹窗保存**：停止录屏后自动弹出「另存为」对话框，支持自定义保存路径与文件名，取消时二次确认防误丢。
-  - **自定义默认目录**：可在设置面板指定默认保存目录，自动持久化到 `config.ini`。
-  - **全局快捷键 & 系统托盘**：最小化到托盘常驻，不占任务栏空间。
-
----
-
-## 快速使用
-
-### 1. 直接运行
-前往 [Releases](https://github.com/Richal006/Richal-hub/releases) 下载 `LiteRec.exe`（或自行编译），双击即可运行。
-
-### 2. 操作指南
-1. 点击悬浮条上的 **「窗选/区域」**（或在任意界面按下 `Ctrl + Shift + R`）：
-   - **选中窗口**：鼠标悬停在目标窗口上出现蓝色边框后，**单击**锁定；
-   - **自定义区域**：按住鼠标左键**拖拽**框选，松开后可微调边角；
-   - 点击 **「● 开始录制」** 或按 `Enter` 开始录制（`Esc` 或右键取消）。
-2. 录制过程中可随时点击悬浮条按钮或使用全局快捷键控制暂停与停止。
-3. 点击 **「设置」** 可调整：
-   - **帧率**：`15 / 30 / 60 FPS`
-   - **画质**：`标清 / 高清 / 原画`
-   - **音频**：`无声 / 系统声音 / 麦克风 / 系统+麦克风`
-   - **光标**：开启/关闭录制鼠标指针
-   - **默认目录**：设置录完弹窗时的默认保存位置
-
-### 3. 全局快捷键
-
-| 快捷键 | 功能 |
-| :--- | :--- |
-| `Ctrl + Shift + R` | 进入窗选 / 区域框选模式 |
-| `F9` | 暂停 / 继续录制 |
-| `F10` | 停止录制并弹出保存对话框 |
-| `Enter` | 选区模式下确认并开始录制 |
-| `Esc` / 鼠标右键 | 取消选区 |
+- **True Single-File Portable App (真正单文件绿色便携)**
+  - Built purely on native Windows APIs (.NET Framework 4.8 + GDI + Media Foundation + WASAPI) — **no FFmpeg or external runtimes required**.
+  - Compiles to a single `LiteRec.exe` (~**97 KB**). Settings are stored in `config.ini` next to the executable with zero registry footprint; delete the folder to uninstall.
+- **Smart Window & Custom Region Selection (窗选与自由区域录屏)**
+  - **Window Auto-Snapping**: Hover over any visible window to highlight it with its title and pixel dimensions, then single-click to lock on.
+  - **Freehand Region Drag**: Click and drag any custom rectangle, with **8-direction resize handles** and drag-to-reposition before recording.
+  - **Multi-Monitor & High-DPI Ready**: Per-Monitor V2 DPI awareness for crisp pixel-accurate capture across scaled displays (125% / 150% / 200%).
+- **Smooth, Frame-Drop-Free Architecture (丝滑不掉帧架构)**
+  - **Decoupled Capture & Encoding**: 4-slot unmanaged zero-GC ring-buffer pipeline keeps frame rates steady even during UI animations or button interactions.
+  - **Native H.264 / AAC MP4 Encoding**: Powered by Windows Media Foundation with hardware transform support, low-latency mode, and disabled throttling.
+  - **Capture Exclusion (防自拍)**: Both the floating control bar and recording border use `WDA_EXCLUDEFROMCAPTURE` so they never appear in the recorded video.
+- **Flexible Audio Capture (灵活音频采集)**
+  - Native Windows WASAPI supporting **Mute / System Audio (Loopback) / Microphone / System + Mic mixing**, with continuous silence padding to maintain strict A/V synchronization.
+- **Streamlined Workflow (便捷交互与保存)**
+  - **Save File Dialog on Stop**: Automatically prompts for save path and filename when recording ends, with discard confirmation if canceled.
+  - **Customizable Default Folder**: Configure your preferred default output folder in Settings (`config.ini`).
+  - **Global Hotkeys & System Tray**: Minimize to tray and control recording from anywhere.
 
 ---
 
-## 从源码一键编译
+## Quick Start | 快速使用
 
-**环境要求**：Windows 10 / 11（系统自带 .NET Framework 4.x 编译器 `csc.exe`，无需安装 Visual Studio 或额外 SDK）。
+### 1. Download & Run
+Download `LiteRec.exe` from [Releases](https://github.com/Richal006/Richal-hub/releases) (or build from source) and double-click to launch.  
+前往 [Releases](https://github.com/Richal006/Richal-hub/releases) 下载 `LiteRec.exe` 双击即可运行。
 
-在项目目录打开 PowerShell 运行：
+### 2. How to Record
+1. Click **窗选/区域** on the floating toolbar (or press `Ctrl + Shift + R` globally):
+   - **Select a window**: Hover over a window until highlighted, then **single-click** it.
+   - **Select a region**: Click and **drag** any area; adjust edges/corners if needed.
+   - Click **● 开始录制** or press `Enter` to start (`Esc` or right-click to cancel).
+2. Use the floating toolbar or global hotkeys to pause/resume (`F9`) or stop (`F10`).
+3. Click **设置 (Settings)** to configure:
+   - **FPS**: `15 / 30 / 60 FPS`
+   - **Quality**: Standard / High / Ultra (`标清 / 高清 / 原画`)
+   - **Audio**: Mute / System Audio / Microphone / System + Mic
+   - **Cursor**: Toggle mouse cursor capture
+   - **Default Folder**: Set the default directory for the Save dialog
+
+### 3. Global Hotkeys | 全局快捷键
+
+| Shortcut | Action | 说明 |
+| :--- | :--- | :--- |
+| `Ctrl + Shift + R` | Enter window/region selection | 进入窗选 / 区域框选模式 |
+| `F9` | Pause / Resume recording | 暂停 / 继续录制 |
+| `F10` | Stop recording & open Save dialog | 停止录制并弹出保存对话框 |
+| `Enter` | Confirm selection & start recording | 选区模式下确认并开始录制 |
+| `Esc` / Right-click | Cancel selection | 取消选区 |
+
+---
+
+## Build from Source | 从源码编译
+
+**Requirements**: Windows 10 / 11 (uses the built-in .NET Framework 4.x compiler `csc.exe` — no Visual Studio or extra SDK needed).
+
+Run in PowerShell from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-编译完成后将在当前目录生成独立的 `LiteRec.exe`。
+This produces a standalone `LiteRec.exe` in the same directory.
 
 ---
 
-## 项目结构
+## Project Structure | 项目结构
 
 ```text
 LiteRec/
-├── Program.cs                  # 程序入口、DPI 感知初始化、单实例互斥与自检模式
-├── NativeMethods.cs            # Win32 / GDI / DWM / 快捷键 / 防自拍 P/Invoke 封装
-├── AppConfig.cs                # 绿色 INI 配置读写（同目录 config.ini）
-├── MediaFoundationEncoder.cs   # Windows 原生 Media Foundation H.264 + AAC MP4 编码器
-├── WasapiAudioCapture.cs       # Windows 原生 WASAPI 系统内录 / 麦克风 / 混音采集
-├── ScreenRecorderEngine.cs     # 零 GC 双线程抓屏与编码流水线引擎
-├── SelectionOverlayForm.cs     # 全屏半透明选区遮罩（窗口吸附 + 拖拽框选 + 微调）
-├── RecordingBorderForm.cs      # 鼠标穿透录制高亮边框
-├── FloatingToolbarForm.cs      # 迷你悬浮控制条、设置面板、托盘图标与保存对话框
-├── LiteRec.ico                 # 多分辨率应用图标
-└── build.ps1                   # 零依赖一键编译脚本
+├── Program.cs                  # Entry point, DPI awareness, single-instance mutex & self-test
+├── NativeMethods.cs            # Win32 / GDI / DWM / Hotkey / Capture-exclusion P/Invoke
+├── AppConfig.cs                # Portable INI config loader/saver (config.ini)
+├── MediaFoundationEncoder.cs   # Native Media Foundation H.264 + AAC MP4 encoder
+├── WasapiAudioCapture.cs       # Native WASAPI loopback / microphone / mixer capture
+├── ScreenRecorderEngine.cs     # Zero-GC dual-thread capture & encoding ring pipeline
+├── SelectionOverlayForm.cs     # Full-screen selection overlay (window snap + drag + resize)
+├── RecordingBorderForm.cs      # Click-through recording border overlay
+├── FloatingToolbarForm.cs      # Floating control bar, settings panel, tray icon & Save dialog
+├── LiteRec.ico                 # Multi-resolution application icon
+└── build.ps1                   # Zero-dependency PowerShell build script
 ```
 
 ---
 
-## 开源协议
+## License
 
-本项目基于 [MIT License](LICENSE) 开源，欢迎 Star、Fork 与提交 Issue / PR！
+Released under the [MIT License](LICENSE).
