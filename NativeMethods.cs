@@ -308,5 +308,71 @@ namespace LiteRec
 
         [DllImport("winmm.dll")]
         public static extern uint timeEndPeriod(uint uPeriod);
+
+        // --- Monitor & ICC Color Profile ---
+        public const uint MONITOR_DEFAULTTONEAREST = 2;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct MONITORINFOEX
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string szDevice;
+        }
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr MonitorFromRect([In] ref RECT lprc, uint dwFlags);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFOEX lpmi);
+
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr CreateDC(string lpszDriver, string lpszDevice, string lpszOutput, IntPtr lpInitData);
+
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+        public static extern bool GetICMProfile(IntPtr hDC, ref uint lpcbName, StringBuilder lpszFilename);
+
+        public static string GetMonitorIccProfilePath(Rectangle screenRect)
+        {
+            IntPtr hDc = IntPtr.Zero;
+            try
+            {
+                var r = new RECT
+                {
+                    Left = screenRect.Left,
+                    Top = screenRect.Top,
+                    Right = screenRect.Right,
+                    Bottom = screenRect.Bottom
+                };
+                IntPtr hMon = MonitorFromRect(ref r, MONITOR_DEFAULTTONEAREST);
+                if (hMon == IntPtr.Zero) return null;
+
+                var mi = new MONITORINFOEX();
+                mi.cbSize = Marshal.SizeOf(typeof(MONITORINFOEX));
+                if (!GetMonitorInfo(hMon, ref mi) || string.IsNullOrEmpty(mi.szDevice))
+                    return null;
+
+                hDc = CreateDC(mi.szDevice, mi.szDevice, null, IntPtr.Zero);
+                if (hDc == IntPtr.Zero) return null;
+
+                uint size = 512;
+                var sb = new StringBuilder((int)size);
+                if (GetICMProfile(hDc, ref size, sb))
+                {
+                    string path = sb.ToString();
+                    if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
+                        return path;
+                }
+            }
+            catch { }
+            finally
+            {
+                if (hDc != IntPtr.Zero) DeleteDC(hDc);
+            }
+            return null;
+        }
     }
 }

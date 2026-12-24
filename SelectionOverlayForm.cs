@@ -7,6 +7,14 @@ using System.Windows.Forms;
 
 namespace LiteRec
 {
+    internal enum SelectionAction
+    {
+        None = 0,
+        RecordVideo = 1,
+        SaveScreenshot = 2,
+        CopyScreenshot = 3
+    }
+
     internal sealed class SelectionOverlayForm : Form
     {
         private enum Mode
@@ -26,6 +34,7 @@ namespace LiteRec
         private readonly Rectangle _virtualScreen;
         private readonly Bitmap _screenSnapshot;
         private readonly List<NativeMethods.WindowSnapInfo> _windows;
+        private readonly SelectionAction _defaultAction;
 
         private Mode _mode = Mode.Hovering;
         private Rectangle _selectedLocal = Rectangle.Empty; // relative to _virtualScreen.Location
@@ -34,18 +43,22 @@ namespace LiteRec
         private Point _dragStart;
         private Rectangle _dragOrigRect;
         private ResizeHandle _activeHandle = ResizeHandle.None;
-        private Point _mousePos;
 
         // Floating action buttons (in local coordinates)
+        private Rectangle _btnSaveShotRect;
+        private Rectangle _btnCopyShotRect;
         private Rectangle _btnRecordRect;
         private Rectangle _btnResetRect;
         private Rectangle _btnCancelRect;
-        private int _hoveredBtn = -1; // 0=record, 1=reset, 2=cancel
+        private int _hoveredBtn = -1; // 0=saveShot, 1=copyShot, 2=record, 3=reset, 4=cancel
 
         public Rectangle SelectedScreenRect { get; private set; }
+        public SelectionAction ChosenAction { get; private set; }
+        public Bitmap CapturedBitmap { get; private set; }
 
-        public SelectionOverlayForm(IntPtr ignoreHwnd)
+        public SelectionOverlayForm(IntPtr ignoreHwnd, SelectionAction defaultAction)
         {
+            _defaultAction = defaultAction;
             _virtualScreen = SystemInformation.VirtualScreen;
             _windows = NativeMethods.EnumerateVisibleWindows(ignoreHwnd, _virtualScreen);
             _screenSnapshot = CaptureVirtualScreen(_virtualScreen);
@@ -62,7 +75,7 @@ namespace LiteRec
 
         private static Bitmap CaptureVirtualScreen(Rectangle vs)
         {
-            var bmp = new Bitmap(vs.Width, vs.Height, PixelFormat.Format32bppRgb);
+            var bmp = new Bitmap(vs.Width, vs.Height, PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size, CopyPixelOperation.SourceCopy);
@@ -78,9 +91,17 @@ namespace LiteRec
                 DialogResult = DialogResult.Cancel;
                 Close();
             }
-            else if (e.KeyCode == Keys.Enter && _selectedLocal.Width >= 16 && _selectedLocal.Height >= 16)
+            else if (e.KeyCode == Keys.Enter && _selectedLocal.Width >= 4 && _selectedLocal.Height >= 4)
             {
-                ConfirmSelection();
+                ConfirmAction(_defaultAction);
+            }
+            else if (e.Control && e.KeyCode == Keys.C && _selectedLocal.Width >= 4 && _selectedLocal.Height >= 4)
+            {
+                ConfirmAction(SelectionAction.CopyScreenshot);
+            }
+            else if (e.Control && e.KeyCode == Keys.S && _selectedLocal.Width >= 4 && _selectedLocal.Height >= 4)
+            {
+                ConfirmAction(SelectionAction.SaveScreenshot);
             }
         }
 
@@ -107,9 +128,19 @@ namespace LiteRec
 
             if (_mode == Mode.Adjusting)
             {
+                if (_btnSaveShotRect.Contains(e.Location))
+                {
+                    ConfirmAction(SelectionAction.SaveScreenshot);
+                    return;
+                }
+                if (_btnCopyShotRect.Contains(e.Location))
+                {
+                    ConfirmAction(SelectionAction.CopyScreenshot);
+                    return;
+                }
                 if (_btnRecordRect.Contains(e.Location))
                 {
-                    ConfirmSelection();
+                    ConfirmAction(SelectionAction.RecordVideo);
                     return;
                 }
                 if (_btnResetRect.Contains(e.Location))
@@ -163,7 +194,6 @@ namespace LiteRec
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            _mousePos = e.Location;
 
             if (_mode == Mode.Hovering)
             {
@@ -207,9 +237,11 @@ namespace LiteRec
             else if (_mode == Mode.Adjusting)
             {
                 int prevHover = _hoveredBtn;
-                if (_btnRecordRect.Contains(e.Location)) _hoveredBtn = 0;
-                else if (_btnResetRect.Contains(e.Location)) _hoveredBtn = 1;
-                else if (_btnCancelRect.Contains(e.Location)) _hoveredBtn = 2;
+                if (_btnSaveShotRect.Contains(e.Location)) _hoveredBtn = 0;
+                else if (_btnCopyShotRect.Contains(e.Location)) _hoveredBtn = 1;
+                else if (_btnRecordRect.Contains(e.Location)) _hoveredBtn = 2;
+                else if (_btnResetRect.Contains(e.Location)) _hoveredBtn = 3;
+                else if (_btnCancelRect.Contains(e.Location)) _hoveredBtn = 4;
                 else _hoveredBtn = -1;
 
                 if (_hoveredBtn >= 0)
@@ -246,7 +278,7 @@ namespace LiteRec
                         wb.Height);
                 }
 
-                if (_selectedLocal.Width >= 16 && _selectedLocal.Height >= 16)
+                if (_selectedLocal.Width >= 8 && _selectedLocal.Height >= 8)
                 {
                     _mode = Mode.Adjusting;
                     UpdateActionBarLayout();
@@ -271,28 +303,43 @@ namespace LiteRec
             base.OnMouseDoubleClick(e);
             if (_mode == Mode.Adjusting && _selectedLocal.Contains(e.Location))
             {
-                ConfirmSelection();
+                ConfirmAction(_defaultAction);
             }
         }
 
-        private void ConfirmSelection()
+        private void ConfirmAction(SelectionAction action)
         {
             int sx = _selectedLocal.X + _virtualScreen.X;
             int sy = _selectedLocal.Y + _virtualScreen.Y;
-            int sw = (_selectedLocal.Width / 2) * 2;
-            int sh = (_selectedLocal.Height / 2) * 2;
-            SelectedScreenRect = new Rectangle(sx, sy, Math.Max(16, sw), Math.Max(16, sh));
+
+            if (action == SelectionAction.RecordVideo)
+            {
+                int sw = (_selectedLocal.Width / 2) * 2;
+                int sh = (_selectedLocal.Height / 2) * 2;
+                SelectedScreenRect = new Rectangle(sx, sy, Math.Max(16, sw), Math.Max(16, sh));
+            }
+            else
+            {
+                // Pixel-exact crop from lossless pre-overlay snapshot (preserves exact video frame & colors)
+                Rectangle crop = Rectangle.Intersect(_selectedLocal, new Rectangle(0, 0, _screenSnapshot.Width, _screenSnapshot.Height));
+                if (crop.Width < 1 || crop.Height < 1) return;
+                SelectedScreenRect = new Rectangle(sx, sy, crop.Width, crop.Height);
+                CapturedBitmap = _screenSnapshot.Clone(crop, PixelFormat.Format32bppArgb);
+            }
+
+            ChosenAction = action;
             DialogResult = DialogResult.OK;
             Close();
         }
 
         private void UpdateActionBarLayout()
         {
-            const int barW = 248;
+            const int barW = 368;
             const int barH = 34;
             int bx = _selectedLocal.Right - barW;
             if (bx < 8) bx = _selectedLocal.Left;
             if (bx + barW > _virtualScreen.Width - 8) bx = _virtualScreen.Width - barW - 8;
+            if (bx < 8) bx = 8;
 
             int by = _selectedLocal.Bottom + 10;
             if (by + barH > _virtualScreen.Height - 8)
@@ -301,18 +348,20 @@ namespace LiteRec
                 if (by < 8) by = _selectedLocal.Bottom - barH - 10;
             }
 
-            _btnRecordRect = new Rectangle(bx, by, 118, barH);
-            _btnResetRect = new Rectangle(bx + 124, by, 58, barH);
-            _btnCancelRect = new Rectangle(bx + 188, by, 60, barH);
+            _btnSaveShotRect = new Rectangle(bx, by, 84, barH);
+            _btnCopyShotRect = new Rectangle(bx + 90, by, 60, barH);
+            _btnRecordRect = new Rectangle(bx + 156, by, 86, barH);
+            _btnResetRect = new Rectangle(bx + 248, by, 56, barH);
+            _btnCancelRect = new Rectangle(bx + 310, by, 58, barH);
         }
 
         private Rectangle ApplyResize(Rectangle orig, ResizeHandle h, int dx, int dy)
         {
             int l = orig.Left, t = orig.Top, r = orig.Right, b = orig.Bottom;
-            if (h == ResizeHandle.W || h == ResizeHandle.NW || h == ResizeHandle.SW) l = Math.Min(r - 20, Math.Max(0, l + dx));
-            if (h == ResizeHandle.E || h == ResizeHandle.NE || h == ResizeHandle.SE) r = Math.Max(l + 20, Math.Min(_virtualScreen.Width, r + dx));
-            if (h == ResizeHandle.N || h == ResizeHandle.NW || h == ResizeHandle.NE) t = Math.Min(b - 20, Math.Max(0, t + dy));
-            if (h == ResizeHandle.S || h == ResizeHandle.SW || h == ResizeHandle.SE) b = Math.Max(t + 20, Math.Min(_virtualScreen.Height, b + dy));
+            if (h == ResizeHandle.W || h == ResizeHandle.NW || h == ResizeHandle.SW) l = Math.Min(r - 16, Math.Max(0, l + dx));
+            if (h == ResizeHandle.E || h == ResizeHandle.NE || h == ResizeHandle.SE) r = Math.Max(l + 16, Math.Min(_virtualScreen.Width, r + dx));
+            if (h == ResizeHandle.N || h == ResizeHandle.NW || h == ResizeHandle.NE) t = Math.Min(b - 16, Math.Max(0, t + dy));
+            if (h == ResizeHandle.S || h == ResizeHandle.SW || h == ResizeHandle.SE) b = Math.Max(t + 16, Math.Min(_virtualScreen.Height, b + dy));
             return Rectangle.FromLTRB(l, t, r, b);
         }
 
@@ -392,7 +441,9 @@ namespace LiteRec
             // 4. Draw border & handles
             if (activeRect.Width > 0 && activeRect.Height > 0)
             {
-                Color accent = _mode == Mode.Hovering ? Color.FromArgb(0, 200, 255) : Color.FromArgb(34, 197, 94);
+                Color accent = _mode == Mode.Hovering
+                    ? Color.FromArgb(0, 200, 255)
+                    : (_defaultAction == SelectionAction.SaveScreenshot ? Color.FromArgb(14, 165, 233) : Color.FromArgb(34, 197, 94));
                 using (var pen = new Pen(accent, 2f))
                 {
                     g.DrawRectangle(pen, activeRect.X, activeRect.Y, activeRect.Width - 1, activeRect.Height - 1);
@@ -403,10 +454,7 @@ namespace LiteRec
                     DrawResizeHandles(g, activeRect, accent);
                 }
 
-                // Size / window title pill
-                int evenW = (activeRect.Width / 2) * 2;
-                int evenH = (activeRect.Height / 2) * 2;
-                string infoText = string.Format("{0} × {1}", evenW, evenH);
+                string infoText = string.Format("{0} × {1}", activeRect.Width, activeRect.Height);
                 if (!string.IsNullOrEmpty(badgeTitle))
                 {
                     if (badgeTitle.Length > 28) badgeTitle = badgeTitle.Substring(0, 28) + "...";
@@ -418,16 +466,20 @@ namespace LiteRec
             // 5. Hint banner at top-center while hovering
             if (_mode == Mode.Hovering)
             {
-                DrawInfoPill(g, "拖拽框选任意区域  |  单击吸附高亮窗口  |  Esc / 右键取消", (Width - 410) / 2, 18);
+                DrawInfoPill(g, "拖拽框选任意区域  |  单击吸附高亮窗口  |  选完可截屏或录屏  |  Esc / 右键取消", (Width - 520) / 2, 18);
             }
 
             // 6. Floating action buttons when adjusting
             if (_mode == Mode.Adjusting)
             {
                 UpdateActionBarLayout();
-                DrawActionButton(g, _btnRecordRect, "● 开始录制", Color.FromArgb(220, 38, 38), _hoveredBtn == 0);
-                DrawActionButton(g, _btnResetRect, "重选", Color.FromArgb(55, 65, 81), _hoveredBtn == 1);
-                DrawActionButton(g, _btnCancelRect, "取消", Color.FromArgb(55, 65, 81), _hoveredBtn == 2);
+                Color shotCol = _defaultAction == SelectionAction.SaveScreenshot ? Color.FromArgb(2, 132, 199) : Color.FromArgb(37, 99, 235);
+                Color recCol = _defaultAction == SelectionAction.RecordVideo ? Color.FromArgb(220, 38, 38) : Color.FromArgb(185, 28, 28);
+                DrawActionButton(g, _btnSaveShotRect, "保存截屏", shotCol, _hoveredBtn == 0);
+                DrawActionButton(g, _btnCopyShotRect, "复制", Color.FromArgb(16, 185, 129), _hoveredBtn == 1);
+                DrawActionButton(g, _btnRecordRect, "● 录屏", recCol, _hoveredBtn == 2);
+                DrawActionButton(g, _btnResetRect, "重选", Color.FromArgb(55, 65, 81), _hoveredBtn == 3);
+                DrawActionButton(g, _btnCancelRect, "取消", Color.FromArgb(55, 65, 81), _hoveredBtn == 4);
             }
         }
 
@@ -477,7 +529,7 @@ namespace LiteRec
             Color fillCol = hovered ? ControlPaint.Light(baseColor, 0.15f) : baseColor;
             using (var bg = new SolidBrush(fillCol))
             using (var fg = new SolidBrush(Color.White))
-            using (var font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold))
+            using (var font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
                 FillRoundedRect(g, bg, rect, 6);

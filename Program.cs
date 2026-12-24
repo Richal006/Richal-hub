@@ -1,7 +1,13 @@
 using System;
 using System.Drawing;
+using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
+
+[assembly: AssemblyTitle("LiteRec 轻录")]
+[assembly: AssemblyDescription("Ultra-lightweight portable Windows screen recorder & color-accurate screenshot tool")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace LiteRec
 {
@@ -33,6 +39,20 @@ namespace LiteRec
                     Console.WriteLine("SELFTEST_OK frames=" + engine.FrameCount + " file=" + outFile);
                     return engine.FrameCount > 0 ? 0 : 3;
                 }
+            }
+
+            // Built-in screenshot color-fidelity self-test: LiteRec.exe --shot-selftest <out.png> <out.jpg>
+            if (args != null && args.Length >= 3 && string.Equals(args[0], "--shot-selftest", StringComparison.OrdinalIgnoreCase))
+            {
+                Rectangle r = new Rectangle(0, 0, 320, 180);
+                using (var bmp = new Bitmap(r.Width, r.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy);
+                    ImageExportHelper.SaveWithColorFidelity(bmp, args[1], r);
+                    ImageExportHelper.SaveWithColorFidelity(bmp, args[2], r);
+                }
+                return 0;
             }
 
             bool createdNew;

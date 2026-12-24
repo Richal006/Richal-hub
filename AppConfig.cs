@@ -25,6 +25,7 @@ namespace LiteRec
         public AudioSourceMode AudioMode { get; set; }
         public bool CaptureCursor { get; set; }
         public string OutputDirectory { get; set; }
+        public string LastImageFormat { get; set; }
 
         public AppConfig()
         {
@@ -33,6 +34,7 @@ namespace LiteRec
             AudioMode = AudioSourceMode.SystemAudio;
             CaptureCursor = true;
             OutputDirectory = "";
+            LastImageFormat = "png";
         }
 
         private static string ConfigPath
@@ -113,6 +115,10 @@ namespace LiteRec
                         case "OutputDirectory":
                             cfg.OutputDirectory = val;
                             break;
+                        case "LastImageFormat":
+                            if (!string.IsNullOrEmpty(val))
+                                cfg.LastImageFormat = val.ToLowerInvariant();
+                            break;
                     }
                 }
             }
@@ -131,7 +137,8 @@ namespace LiteRec
                     "Quality=" + (int)Quality,
                     "AudioMode=" + (int)AudioMode,
                     "CaptureCursor=" + CaptureCursor,
-                    "OutputDirectory=" + (OutputDirectory ?? "")
+                    "OutputDirectory=" + (OutputDirectory ?? ""),
+                    "LastImageFormat=" + (LastImageFormat ?? "png")
                 };
                 File.WriteAllLines(ConfigPath, lines);
             }

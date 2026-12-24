@@ -12,6 +12,7 @@ namespace LiteRec
         private const int HOTKEY_PAUSE = 1001;
         private const int HOTKEY_STOP = 1002;
         private const int HOTKEY_SELECT = 1003;
+        private const int HOTKEY_SCREENSHOT = 1004;
 
         private readonly AppConfig _config;
         private ScreenRecorderEngine _engine;
@@ -72,7 +73,7 @@ namespace LiteRec
             lblBrand.MouseDown += DragWindow_MouseDown;
 
             var btnRegion = CreateFlatButton("窗选/区域", new Point(74, 9), new Size(88, 30), Color.FromArgb(220, 38, 38));
-            btnRegion.Click += (s, e) => StartRegionSelection();
+            btnRegion.Click += (s, e) => StartRegionSelection(SelectionAction.RecordVideo);
 
             var btnFull = CreateFlatButton("全屏", new Point(168, 9), new Size(54, 30), Color.FromArgb(55, 65, 81));
             btnFull.Click += (s, e) => StartRecording(Screen.FromControl(this).Bounds);
@@ -168,16 +169,16 @@ namespace LiteRec
             var btnBrowse = CreateFlatButton("浏览", new Point(294, 88), new Size(58, 25), Color.FromArgb(55, 65, 81));
             btnBrowse.Click += (s, e) => ChooseOutputDirectory();
 
-            var btnOpenDir = CreateFlatButton("打开录像文件夹", new Point(14, 130), new Size(140, 30), Color.FromArgb(55, 65, 81));
+            var btnOpenDir = CreateFlatButton("打开默认文件夹", new Point(14, 130), new Size(124, 30), Color.FromArgb(55, 65, 81));
             btnOpenDir.Click += (s, e) => OpenOutputDirectory();
 
             var lblHint = new Label
             {
-                Text = "快捷键: Ctrl+Shift+R 选区 | F9 暂停 | F10 停止",
+                Text = "Ctrl+Shift+R/A 窗选 | F9 暂停 | F10 停止",
                 ForeColor = Color.FromArgb(156, 163, 175),
-                Font = new Font("Microsoft YaHei UI", 7.8f),
+                Font = new Font("Microsoft YaHei UI", 7.6f),
                 AutoSize = true,
-                Location = new Point(162, 138)
+                Location = new Point(144, 138)
             };
 
             _settingsPanel.Controls.AddRange(new Control[]
@@ -202,7 +203,7 @@ namespace LiteRec
                 Visible = true
             };
             var trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("窗选/区域录屏 (Ctrl+Shift+R)", null, (s, e) => StartRegionSelection());
+            trayMenu.Items.Add("窗选/区域（截屏或录屏） (Ctrl+Shift+R)", null, (s, e) => StartRegionSelection(SelectionAction.RecordVideo));
             trayMenu.Items.Add("全屏录屏", null, (s, e) => StartRecording(Screen.PrimaryScreen.Bounds));
             trayMenu.Items.Add("-");
             trayMenu.Items.Add("显示主悬浮条", null, (s, e) => RestoreFromTray());
@@ -273,6 +274,7 @@ namespace LiteRec
             NativeMethods.RegisterHotKey(Handle, HOTKEY_PAUSE, NativeMethods.MOD_NONE, (uint)Keys.F9);
             NativeMethods.RegisterHotKey(Handle, HOTKEY_STOP, NativeMethods.MOD_NONE, (uint)Keys.F10);
             NativeMethods.RegisterHotKey(Handle, HOTKEY_SELECT, NativeMethods.MOD_CONTROL | NativeMethods.MOD_SHIFT, (uint)Keys.R);
+            NativeMethods.RegisterHotKey(Handle, HOTKEY_SCREENSHOT, NativeMethods.MOD_CONTROL | NativeMethods.MOD_SHIFT, (uint)Keys.A);
             ApplyRoundedRegion();
         }
 
@@ -307,7 +309,9 @@ namespace LiteRec
                 else if (id == HOTKEY_STOP && _engine != null && _engine.IsRecording)
                     StopRecording();
                 else if (id == HOTKEY_SELECT && (_engine == null || !_engine.IsRecording))
-                    StartRegionSelection();
+                    StartRegionSelection(SelectionAction.RecordVideo);
+                else if (id == HOTKEY_SCREENSHOT && (_engine == null || !_engine.IsRecording))
+                    StartRegionSelection(SelectionAction.SaveScreenshot);
             }
             base.WndProc(ref m);
         }
@@ -328,7 +332,7 @@ namespace LiteRec
             Height = _settingsOpen ? 48 + _settingsPanel.Height : 48;
         }
 
-        private void StartRegionSelection()
+        private void StartRegionSelection(SelectionAction defaultAction)
         {
             if (_engine != null && _engine.IsRecording) return;
 
@@ -338,23 +342,113 @@ namespace LiteRec
             System.Threading.Thread.Sleep(60); // let toolbar disappear cleanly before snapshot
 
             Rectangle chosen = Rectangle.Empty;
-            using (var overlay = new SelectionOverlayForm(Handle))
+            SelectionAction action = SelectionAction.None;
+            Bitmap shotBmp = null;
+
+            using (var overlay = new SelectionOverlayForm(Handle, defaultAction))
             {
                 if (overlay.ShowDialog() == DialogResult.OK)
                 {
                     chosen = overlay.SelectedScreenRect;
+                    action = overlay.ChosenAction;
+                    shotBmp = overlay.CapturedBitmap;
                 }
             }
 
-            if (wasVisible || !chosen.IsEmpty)
+            if (wasVisible || action == SelectionAction.RecordVideo)
             {
                 Show();
                 Activate();
             }
 
-            if (!chosen.IsEmpty)
+            if (action == SelectionAction.RecordVideo && !chosen.IsEmpty)
             {
                 StartRecording(chosen);
+            }
+            else if (action == SelectionAction.SaveScreenshot && shotBmp != null)
+            {
+                using (shotBmp)
+                {
+                    PromptSaveScreenshot(shotBmp, chosen);
+                }
+            }
+            else if (action == SelectionAction.CopyScreenshot && shotBmp != null)
+            {
+                using (shotBmp)
+                {
+                    try
+                    {
+                        Clipboard.SetImage(shotBmp);
+                        _trayIcon.BalloonTipTitle = "截屏已复制到剪贴板";
+                        _trayIcon.BalloonTipText = string.Format("尺寸: {0} × {1}（可直接 Ctrl+V 粘贴）", shotBmp.Width, shotBmp.Height);
+                        _trayIcon.ShowBalloonTip(2500);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("复制到剪贴板失败：\n" + ex.Message, "LiteRec 轻录", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
+
+        private void PromptSaveScreenshot(Bitmap bitmap, Rectangle sourceRect)
+        {
+            string defaultDir = _config.GetEffectiveOutputDirectory();
+            string ext = string.IsNullOrWhiteSpace(_config.LastImageFormat) ? "png" : _config.LastImageFormat;
+            string defaultName = "Shot_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "." + ext;
+
+            using (var dlg = new SaveFileDialog())
+            {
+                dlg.Title = "保存截屏图片（自动保留色彩配置）";
+                dlg.Filter = ImageExportHelper.SaveFilter;
+                dlg.FilterIndex = ImageExportHelper.FilterIndexFromExt(ext);
+                dlg.DefaultExt = ext;
+                dlg.AddExtension = true;
+                dlg.InitialDirectory = defaultDir;
+                dlg.FileName = defaultName;
+                dlg.OverwritePrompt = true;
+
+                bool prevTopMost = TopMost;
+                TopMost = false;
+                DialogResult dr;
+                try
+                {
+                    dr = dlg.ShowDialog(this);
+                }
+                finally
+                {
+                    TopMost = prevTopMost;
+                }
+
+                if (dr == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.FileName))
+                {
+                    try
+                    {
+                        string dest = dlg.FileName;
+                        string destDir = Path.GetDirectoryName(dest);
+                        if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
+                            Directory.CreateDirectory(destDir);
+
+                        ImageExportHelper.SaveWithColorFidelity(bitmap, dest, sourceRect);
+
+                        string chosenExt = (Path.GetExtension(dest) ?? "").TrimStart('.').ToLowerInvariant();
+                        if (string.IsNullOrEmpty(chosenExt))
+                            chosenExt = ImageExportHelper.ExtFromFilterIndex(dlg.FilterIndex);
+                        _config.LastImageFormat = chosenExt;
+                        _config.Save();
+
+                        _lastSavedFile = dest;
+                        var fi = new FileInfo(dest);
+                        double kb = fi.Length / 1024.0;
+                        _trayIcon.BalloonTipTitle = "截屏已保存（点击定位文件）";
+                        _trayIcon.BalloonTipText = string.Format("{0}\n尺寸: {1} × {2} | 大小: {3:0.0} KB", fi.Name, bitmap.Width, bitmap.Height, kb);
+                        _trayIcon.ShowBalloonTip(3500);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("保存截屏失败：\n" + ex.Message, "LiteRec 轻录", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
             }
         }
 
@@ -608,6 +702,7 @@ namespace LiteRec
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_PAUSE);
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_STOP);
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_SELECT);
+            NativeMethods.UnregisterHotKey(Handle, HOTKEY_SCREENSHOT);
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
             base.OnFormClosing(e);

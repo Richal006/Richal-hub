@@ -10,6 +10,7 @@ $outExe = Join-Path $srcDir "LiteRec.exe"
 $sources = @(
     "NativeMethods.cs",
     "AppConfig.cs",
+    "ImageExportHelper.cs",
     "MediaFoundationEncoder.cs",
     "WasapiAudioCapture.cs",
     "ScreenRecorderEngine.cs",
