@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteRec — Ultra-Lightweight Portable Windows Screen Recorder &amp; Color-Accurate Screenshot Tool</title>
+  <meta name="description" content="LiteRec (轻录) is a 106 KB zero-dependency portable Windows screen recorder and ICC color-accurate screenshot tool with smart window snapping." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elev: #0f1629;
+      --card: rgba(17, 25, 45, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hover: rgba(56, 189, 248, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(800px 500px at 88% 5%, rgba(129, 140, 248, 0.14), transparent 60%),
+        radial-gradient(600px 400px at 50% 45%, rgba(244, 63, 94, 0.06), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-link {
+      font-size: 14px;
+      color: var(--muted);
+      transition: color .2s;
+      padding: 6px 10px;
+    }
+    .nav-link:hover { color: var(--text); }
+    .lang-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .lang-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 78px 0 56px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rose);
+      box-shadow: 0 0 10px var(--rose);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    h1 {
+      font-size: clamp(34px, 5.2vw, 58px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      max-width: 860px;
+      margin: 0 auto 20px;
+    }
+    .grad-text {
+      background: linear-gradient(120deg, #38bdf8 0%, #818cf8 55%, #f43f5e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subtitle {
+      font-size: clamp(15px, 2vw, 18px);
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 34px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: transform .18s, box-shadow .2s, background .2s, border-color .2s;
+      cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.25);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 14px 36px rgba(99, 102, 241, 0.36);
+    }
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      border-color: var(--border-hover);
+      background: rgba(30, 41, 59, 0.85);
+    }
+    .hero-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 48px;
+    }
+
+    /* Interactive Demo Window */
+    .mockup-wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      border-radius: 18px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.4), rgba(129, 140, 248, 0.22), rgba(244, 63, 94, 0.25));
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+    }
+    .mockup {
+      background: #0b1120;
+      border-radius: 17px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .mockup-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .win-dots { display: flex; gap: 7px; }
+    .win-dots span {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #334155;
+    }
+    .win-dots span:nth-child(1) { background: #ef4444; }
+    .win-dots span:nth-child(2) { background: #f59e0b; }
+    .win-dots span:nth-child(3) { background: #10b981; }
+
+    .floating-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #18181f;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      font-size: 12.5px;
+    }
+    .fb-brand { color: var(--cyan); font-weight: 700; margin-right: 4px; }
+    .fb-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      color: #fff;
+      background: #334155;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      transition: filter .15s;
+    }
+    .fb-btn:hover { filter: brightness(1.15); }
+    .fb-btn.red { background: #dc2626; }
+    .fb-btn.blue { background: #0284c7; }
+    .fb-btn.green { background: #059669; }
+
+    .mockup-stage {
+      position: relative;
+      height: 290px;
+      border-radius: 12px;
+      background:
+        linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.75)),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 12px, transparent 12px 24px);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .snap-box {
+      width: min(560px, 92%);
+      height: 185px;
+      border: 2px solid var(--cyan);
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.06);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.42);
+      transition: border-color .25s;
+    }
+    .snap-box.recording {
+      border-color: var(--rose);
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.25), 0 0 24px rgba(244, 63, 94, 0.35);
+    }
+    .snap-pill {
+      position: absolute;
+      top: -30px;
+      left: 0;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+    }
+    .snap-actions {
+      position: absolute;
+      bottom: -42px;
+      right: 0;
+      display: flex;
+      gap: 6px;
+    }
+    .demo-status {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .demo-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .handle {
+      position: absolute;
+      width: 8px; height: 8px;
+      background: #fff;
+      border: 1.5px solid var(--cyan);
+      border-radius: 2px;
+    }
+    .h-tl { top: -5px; left: -5px; }
+    .h-tr { top: -5px; right: -5px; }
+    .h-bl { bottom: -5px; left: -5px; }
+    .h-br { bottom: -5px; right: -5px; }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 56px 0 72px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(120deg, #f8fafc, #38bdf8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Section Headings */
+    section { padding: 36px 0 56px; }
+    .sec-head {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .sec-head h2 {
+      font-size: clamp(24px, 3.4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .sec-head p {
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+
+    /* Bento Features */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      transition: border-color .2s, transform .2s;
+    }
+    .card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-3px);
+    }
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .badge-new {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Shortcuts & Build */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .panel h3 {
+      font-size: 18px;
+      margin-bottom: 16px;
+    }
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 14px;
+    }
+    .shortcut-row:last-child { border-bottom: none; }
+    kbd {
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 3px 8px;
+      color: #e2e8f0;
+    }
+
+    .code-box {
+      background: #060a13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #7dd3fc;
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      position: relative;
+    }
+    .copy-cmd {
+      margin-top: 4px;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .copy-cmd:hover { background: rgba(56, 189, 248, 0.24); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 34px 0 46px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 12px;
+    }
+    .footer-links a:hover { color: var(--cyan); }
+
+    @media (max-width: 860px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .nav-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="bgG" x1="0" y1="0" x2="64" y2="64">
+              <stop offset="0%" stop-color="#1c2844"/>
+              <stop offset="100%" stop-color="#0b0f1a"/>
+            </linearGradient>
+            <linearGradient id="brG" x1="0" y1="0" x2="64" y2="64">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#818cf8"/>
+            </linearGradient>
+            <linearGradient id="dotG" x1="20" y1="20" x2="44" y2="44">
+              <stop offset="0%" stop-color="#ff6076"/>
+              <stop offset="100%" stop-color="#dc2626"/>
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bgG)" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.5"/>
+          <path d="M15 24V15H24M40 15H49V24M15 40V49H24M40 49H49V40" stroke="url(#brG)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="10.5" fill="url(#dotG)"/>
+          <ellipse cx="29" cy="28" rx="3.4" ry="2.1" fill="#ffffff" fill-opacity="0.45"/>
+        </svg>
+        <span>LiteRec</span>
+        <span class="brand-tag">v2.0.0</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="#features" data-en="Features" data-zh="核心特性">Features</a>
+        <a class="nav-link" href="#shortcuts" data-en="Shortcuts" data-zh="快捷键">Shortcuts</a>
+        <a class="nav-link" href="https://github.com/Richal006/Richal-hub" target="_blank" rel="noopener">GitHub</a>
+        <button class="lang-btn" id="langToggle" type="button">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill">
+        <span class="pill-dot"></span>
+        <span data-en="v2.0.0 Released · 106 KB Single EXE · Windows 10 / 11" data-zh="v2.0.0 正式发布 · 仅 106 KB 单文件 · 支持 Windows 10 / 11">
+          v2.0.0 Released · 106 KB Single EXE · Windows 10 / 11
+        </span>
+      </div>
+
+      <h1>
+        <span data-en="Record &amp; Snap Any Window." data-zh="窗选录屏与高色准截屏，">Record &amp; Snap Any Window.</span><br/>
+        <span class="grad-text" data-en="Zero Bloat. Pure Speed." data-zh="极致轻巧，双击即用。">Zero Bloat. Pure Speed.</span>
+      </h1>
+
+      <p class="subtitle"
+         data-en="An ultra-lightweight, zero-dependency portable Windows tool for smooth H.264 screen recording and ICC color-accurate multi-format screenshots — no installer, no FFmpeg, no registry footprint."
+         data-zh="纯 Windows 原生 API 打造的绿色单文件工具：集智能窗口吸附、丝滑不掉帧 H.264 录屏与自动嵌入显示器 ICC 的高色准多格式截屏于一身，免安装、不写注册表。">
+        An ultra-lightweight, zero-dependency portable Windows tool for smooth H.264 screen recording and ICC color-accurate multi-format screenshots — no installer, no FFmpeg, no registry footprint.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/Richal006/Richal-hub/releases/latest/download/LiteRec.exe">
+          <span data-en="⬇ Download LiteRec.exe (106 KB)" data-zh="⬇ 直接下载 LiteRec.exe (106 KB)">⬇ Download LiteRec.exe (106 KB)</span>
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/Richal006/Richal-hub" target="_blank" rel="noopener">
+          <span data-en="★ Star on GitHub" data-zh="★ 去 GitHub 点个 Star">★ Star on GitHub</span>
+        </a>
+      </div>
+
+      <p class="hero-meta"
+         data-en="MIT Open Source · Native Media Foundation + WASAPI · Portable config.ini"
+         data-zh="MIT 开源免费 · 原生 Media Foundation + WASAPI · 同目录 config.ini 便携配置">
+        MIT Open Source · Native Media Foundation + WASAPI · Portable config.ini
+      </p>
+
+      <!-- Interactive Preview -->
+      <div class="mockup-wrap">
+        <div class="mockup">
+          <div class="mockup-topbar">
+            <div class="win-dots"><span></span><span></span><span></span></div>
+            <div class="floating-bar">
+              <span class="fb-brand">● LiteRec</span>
+              <button class="fb-btn red" type="button" id="demoSelectBtn" data-en="Window / Region" data-zh="窗选/区域">Window / Region</button>
+              <button class="fb-btn" type="button" id="demoRecBtn" data-en="● Record" data-zh="● 模拟录屏">● Record</button>
+              <button class="fb-btn blue" type="button" id="demoShotBtn" data-en="Save PNG (ICC)" data-zh="高色准截屏">Save PNG (ICC)</button>
+            </div>
+            <div style="width:46px"></div>
+          </div>
+
+          <div class="mockup-stage">
+            <div class="snap-box" id="snapBox">
+              <div class="snap-pill" id="snapPill">1280 × 720 | Auto-Snapped Window</div>
+              <div class="handle h-tl"></div>
+              <div class="handle h-tr"></div>
+              <div class="handle h-bl"></div>
+              <div class="handle h-br"></div>
+
+              <div class="demo-status" id="demoStatus">✨ Hover any window to snap, or drag any custom region</div>
+              <div class="demo-sub" id="demoSub">Click buttons above to preview Recording vs. ICC Screenshot mode</div>
+
+              <div class="snap-actions">
+                <span class="fb-btn blue" style="pointer-events:none" data-en="Save Shot" data-zh="保存截屏">Save Shot</span>
+                <span class="fb-btn green" style="pointer-events:none" data-en="Copy" data-zh="复制">Copy</span>
+                <span class="fb-btn red" style="pointer-events:none" data-en="● Record" data-zh="● 录屏">● Record</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metrics -->
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-val">106 KB</div>
+        <div class="stat-label" data-en="Single Portable EXE" data-zh="单文件绿色体积">Single Portable EXE</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">0</div>
+        <div class="stat-label" data-en="External Dependencies" data-zh="零外部依赖 / 免 FFmpeg">External Dependencies</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">60 FPS</div>
+        <div class="stat-label" data-en="Zero-GC Ring Pipeline" data-zh="零 GC 双线程不掉帧">Zero-GC Ring Pipeline</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">ICC + sRGB</div>
+        <div class="stat-label" data-en="True-Color Screenshots" data-zh="自动嵌入 ICC 不掉色">True-Color Screenshots</div>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="sec-head">
+        <h2 data-en="Built for Speed, Precision &amp; True Color" data-zh="为极速、精准与原色还原而生">Built for Speed, Precision &amp; True Color</h2>
+        <p data-en="Everything you need for daily demos, bug reports, tutorials, and crisp video captures — without 100 MB of bloat."
+           data-zh="满足日常演示、Bug 复现、教程制作与高清视频截帧，拒绝动辄上百 MB 的臃肿软件。">
+          Everything you need for daily demos, bug reports, tutorials, and crisp video captures — without 100 MB of bloat.
+        </p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3><span data-en="Unified Window &amp; Region Snap" data-zh="统一窗选与自由框选">Unified Window &amp; Region Snap</span></h3>
+          <p data-en="Hover over any window to highlight and single-click to lock, or drag a custom box with 8-handle resize. Choose Screenshot, Copy, or Record in one flow."
+             data-zh="鼠标悬停自动吸附高亮窗口、单击锁定，或拖拽任意区域并 8 方向微调；选完直接决定截屏、复制或录屏，一步到位。">
+            Hover over any window to highlight and single-click to lock, or drag a custom box with 8-handle resize. Choose Screenshot, Copy, or Record in one flow.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🎨</div>
+          <h3>
+            <span data-en="ICC Color-Accurate Screenshots" data-zh="高色准多格式截屏">ICC Color-Accurate Screenshots</span>
+            <span class="badge-new">v2.0</span>
+          </h3>
+          <p data-en="Reads your monitor's ICC color profile via Win32 GetICMProfileW and embeds iCCP / APP2 profiles into lossless PNG &amp; 98% JPEG — fixing washed-out video captures."
+             data-zh="自动读取显示器 ICC 色彩配置文件并写入 PNG (iCCP/sRGB) 与 98% 高画质 JPEG (APP2)，支持 PNG/JPG/BMP/TIFF/GIF，解决视频截屏发灰掉色。">
+            Reads your monitor's ICC color profile via Win32 GetICMProfileW and embeds iCCP / APP2 profiles into lossless PNG &amp; 98% JPEG — fixing washed-out video captures.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3><span data-en="Frame-Drop-Free Pipeline" data-zh="丝滑不掉帧双线程引擎">Frame-Drop-Free Pipeline</span></h3>
+          <p data-en="Decoupled 4-slot unmanaged zero-GC capture &amp; encoding threads with Media Foundation low-latency &amp; no-throttling flags keep FPS rock-solid during UI interactions."
+             data-zh="4 槽非托管零 GC 环形缓冲解耦抓屏与 H.264 编码，配合低延迟无节流模式，录制过程中操作界面按钮也不掉帧。">
+            Decoupled 4-slot unmanaged zero-GC capture &amp; encoding threads with Media Foundation low-latency &amp; no-throttling flags keep FPS rock-solid during UI interactions.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🎧</div>
+          <h3><span data-en="Native WASAPI Audio Mixing" data-zh="原生 WASAPI 音频采集">Native WASAPI Audio Mixing</span></h3>
+          <p data-en="Record Mute, System Audio Loopback, Microphone, or System + Mic mixed into AAC 48kHz stereo, with continuous silence padding for strict A/V sync."
+             data-zh="支持无声、系统内录、麦克风及系统+麦克风混音，静音时段自动补零保持严格单调时钟，音画始终同步。">
+            Record Mute, System Audio Loopback, Microphone, or System + Mic mixed into AAC 48kHz stereo, with continuous silence padding for strict A/V sync.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🛡️</div>
+          <h3><span data-en="Self-Capture Exclusion" data-zh="悬浮条与边框防自拍">Self-Capture Exclusion</span></h3>
+          <p data-en="Both the floating control bar and click-through recording border use WDA_EXCLUDEFROMCAPTURE so they stay completely invisible in your final MP4."
+             data-zh="悬浮控制条和鼠标穿透录制红框均开启 WDA_EXCLUDEFROMCAPTURE，即使拖到录制区域上方也绝不会录进视频中。">
+            Both the floating control bar and click-through recording border use WDA_EXCLUDEFROMCAPTURE so they stay completely invisible in your final MP4.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🌿</div>
+          <h3><span data-en="100% Portable &amp; Clean" data-zh="纯绿色免安装便携">100% Portable &amp; Clean</span></h3>
+          <p data-en="No installer, no background services, no registry entries. Save dialogs remember your default folder and preferred image format in a local config.ini."
+             data-zh="无后台服务、不写注册表；录完/截完弹窗自定义文件名，默认目录与格式保存在同目录 config.ini，删文件夹即卸载。">
+            No installer, no background services, no registry entries. Save dialogs remember your default folder and preferred image format in a local config.ini.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shortcuts & Build -->
+    <section id="shortcuts">
+      <div class="two-col">
+        <div class="panel">
+          <h3 data-en="Global Shortcuts" data-zh="全局快捷键一览">Global Shortcuts</h3>
+          <div class="shortcut-row">
+            <span data-en="Window / Region Selection" data-zh="进入窗选 / 区域框选">Window / Region Selection</span>
+            <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> / <kbd>A</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span data-en="Save Screenshot (in selection)" data-zh="选区后保存截屏">Save Screenshot (in selection)</span>
+            <span><kbd>Ctrl</kbd> + <kbd>S</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span data-en="Copy Screenshot to Clipboard" data-zh="选区后复制到剪贴板">Copy Screenshot to Clipboard</span>
+            <span><kbd>Ctrl</kbd> + <kbd>C</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span data-en="Pause / Resume Recording" data-zh="暂停 / 继续录制">Pause / Resume Recording</span>
+            <span><kbd>F9</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span data-en="Stop Recording &amp; Save" data-zh="停止录制并弹出保存框">Stop Recording &amp; Save</span>
+            <span><kbd>F10</kbd></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 data-en="Build from Source in 2 Seconds" data-zh="2 秒从源码一键编译">Build from Source in 2 Seconds</h3>
+          <p style="font-size:14px;color:var(--muted)"
+             data-en="No Visual Studio or extra SDK needed — compiles with Windows' built-in .NET Framework 4.x compiler:"
+             data-zh="无需安装 Visual Studio 或任何 SDK，直接调用 Windows 系统自带的 .NET 4.x 编译器：">
+            No Visual Studio or extra SDK needed — compiles with Windows' built-in .NET Framework 4.x compiler:
+          </p>
+          <div class="code-box" id="buildCmd">git clone https://github.com/Richal006/Richal-hub.git
+cd Richal-hub
+powershell -ExecutionPolicy Bypass -File .\build.ps1</div>
+          <button class="copy-cmd" id="copyCmdBtn" type="button" data-en="Copy Command" data-zh="复制编译命令">Copy Command</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/Richal006/Richal-hub" target="_blank" rel="noopener">GitHub Repository</a>
+        <a href="https://github.com/Richal006/Richal-hub/releases/latest" target="_blank" rel="noopener">Latest Release (v2.0.0)</a>
+        <a href="https://github.com/Richal006/Richal-hub/issues" target="_blank" rel="noopener">Issues &amp; Feedback</a>
+        <a href="https://github.com/Richal006/Richal-hub/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+      </div>
+      <p>Made with ❤️ by <a href="https://github.com/Richal006" target="_blank" rel="noopener" style="color:#e2e8f0">Richal006</a> · Open Source under MIT License</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      let lang = "en";
+      const toggleBtn = document.getElementById("langToggle");
+      const snapBox = document.getElementById("snapBox");
+      const snapPill = document.getElementById("snapPill");
+      const demoStatus = document.getElementById("demoStatus");
+      const demoSub = document.getElementById("demoSub");
+      let recTimer = null;
+      let secs = 0;
+
+      function applyLang() {
+        document.querySelectorAll("[data-en]").forEach(el => {
+          el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+        });
+        toggleBtn.textContent = lang === "en" ? "中文" : "EN";
+        document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        lang = lang === "en" ? "zh" : "en";
+        applyLang();
+      });
+
+      function stopDemoRec() {
+        if (recTimer) { clearInterval(recTimer); recTimer = null; }
+        snapBox.classList.remove("recording");
+      }
+
+      document.getElementById("demoSelectBtn").addEventListener("click", () => {
+        stopDemoRec();
+        snapPill.textContent = "1280 × 720 | Auto-Snapped Window";
+        demoStatus.textContent = lang === "en"
+          ? "🎯 Window snapped! Drag edges to fine-tune, then Record or Screenshot"
+          : "🎯 已吸附窗口！可拖动边角微调，底部一键截屏或录屏";
+        demoSub.textContent = lang === "en"
+          ? "Per-Monitor V2 DPI aware · Multi-monitor ready"
+          : "支持高分屏 PerMonitorV2 DPI 感知 · 多显示器精准框选";
+      });
+
+      document.getElementById("demoRecBtn").addEventListener("click", () => {
+        stopDemoRec();
+        secs = 0;
+        snapBox.classList.add("recording");
+        const updateTimer = () => {
+          const s = String(secs % 60).padStart(2, "0");
+          const m = String(Math.floor(secs / 60)).padStart(2, "0");
+          snapPill.textContent = "● REC 00:" + m + ":" + s + " | 30 FPS · H.264 + AAC";
+          secs++;
+        };
+        updateTimer();
+        recTimer = setInterval(updateTimer, 1000);
+        demoStatus.textContent = lang === "en"
+          ? "🔴 Recording smoothly — Toolbar & border hidden from video"
+          : "🔴 流畅录制中 — 悬浮条与红框已自动隐藏，不会录进画面";
+        demoSub.textContent = lang === "en"
+          ? "F9 Pause/Resume · F10 Stop & open Save File dialog"
+          : "F9 暂停/继续 · F10 停止并弹出另存为对话框";
+      });
+
+      document.getElementById("demoShotBtn").addEventListener("click", () => {
+        stopDemoRec();
+        snapPill.textContent = "1280 × 720 | PNG Lossless · iCCP Embedded";
+        demoStatus.textContent = lang === "en"
+          ? "🎨 Saved Shot_20261224.png with Monitor ICC Color Profile!"
+          : "🎨 已保存无损 PNG，并自动嵌入显示器 ICC 色彩配置文件！";
+        demoSub.textContent = lang === "en"
+          ? "True-to-screen colors · PNG / JPG (98%) / BMP / TIFF / GIF"
+          : "精准还原视频原色不发灰 · 支持 PNG / 98% JPG / BMP / TIFF / GIF";
+      });
+
+      document.getElementById("copyCmdBtn").addEventListener("click", function () {
+        const text = document.getElementById("buildCmd").textContent;
+        navigator.clipboard.writeText(text).then(() => {
+          const old = this.textContent;
+          this.textContent = lang === "en" ? "✓ Copied!" : "✓ 已复制！";
+          setTimeout(() => { this.textContent = old; }, 1600);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 <p align="center">
   <strong>Ultra-lightweight, zero-dependency portable Windows screen recorder &amp; color-accurate screenshot tool</strong><br/>
   Single executable (~106 KB) · No installation · No registry entries · Native H.264 + WASAPI + ICC Color Management<br/>
-  <sub>极简、轻巧、纯绿色单文件 Windows 窗选录屏与高色准截屏工具 · 零外部依赖 · 双击即用</sub>
+  <sub>极简、轻巧、纯绿色单文件 Windows 窗选录屏与高色准截屏工具 · 零外部依赖 · 双击即用</sub><br/><br/>
+  <a href="https://richal006.github.io/Richal-hub/"><strong>🌐 Official Landing Page (产品推广页)</strong></a> ·
+  <a href="https://github.com/Richal006/Richal-hub/releases/latest"><strong>⬇ Download v2.0.0</strong></a>
 </p>
 
 ---
